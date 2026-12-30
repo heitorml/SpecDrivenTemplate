@@ -1,4 +1,4 @@
-# SpecDrivenTemplate
+# SpecDrivenTemplate - Em evolução
 
 Template de API em **Clean Architecture (.NET 10)** pensado para
 **Spec-Driven Development**: a spec vem antes do código, cada requisito tem
