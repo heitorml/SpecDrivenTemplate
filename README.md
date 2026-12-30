@@ -48,6 +48,16 @@ Health: `/health/live` e `/health/ready`.
 > ```
 >
 > Com migration presente, a subida passa a usar `Migrate()` automaticamente.
+>
+> **Atenção ao migrar um banco criado via `EnsureCreated`:** bancos criados
+> antes da primeira migration não possuem a tabela `"__EFMigrationsHistory"`.
+> Ao subir a API com migrations nesse banco, o `Migrate()` falha com
+> PostgreSQL **`42P07` (`relation "orders" already exists`)**. Nesse caso:
+> - **Em dev:** resete o volume do Postgres (`docker compose down -v`) para
+>   aplicar as migrations do zero; ou
+> - **Para preservar dados:** faça o **baseline** da migration inicial criando
+>   `"__EFMigrationsHistory"` e inserindo o `MigrationId` da `Initial` antes de
+>   subir a API, permitindo que apenas as migrations seguintes sejam aplicadas.
 
 ## Testar os perfis (dev, sem IdP)
 
@@ -123,6 +133,123 @@ em `openspec/changes/<nome>/` (proposal -> spec delta -> design -> tasks),
 implementa tarefa a tarefa com teste citando o REQ, e fecha fundindo o delta
 na spec viva. Exemplo concluído: `openspec/changes/add-order-cancellation/`.
 Decisões estruturais em `docs/adr/`.
+
+## Passo a passo: SDD com a extensão do Antigravity no Visual Studio
+
+O mesmo fluxo funciona dentro do Visual Studio (2022 17.14+ ou 2026), sem
+precisar do app/CLI do Antigravity nem do Claude Code: quem manda é o
+repositório (`AGENTS.md` com as regras + skills em `.agents/skills/`), a
+extensão é só a janela do agente, com diff inline para revisar antes de aplicar.
+
+### 1. Instale a extensão (uma vez)
+
+No Visual Studio: **Extensions > Manage Extensions**, busque
+**Google Antigravity** (publisher Google), baixe, feche o Visual Studio para o
+VSIX terminar de instalar e reabra. A janela do Antigravity aparece como aba
+ao lado do Solution Explorer (atalho: **Ctrl + \**, solte, **Ctrl + Alt + L**).
+O login é com a conta Google (plano gratuito serve).
+
+### 2. Gere o projeto e inicialize o OpenSpec
+
+```powershell
+dotnet new install .\SpecDrivenTemplate   # caminho da pasta do template
+cd $env:USERPROFILE\source\repos
+dotnet new sdd-clean -n MeuSistema -o MeuSistema
+cd MeuSistema
+git init; git add .; git commit -m "chore: template SDD inicial"
+npm install -g @fission-ai/openspec@latest   # uma vez, requer Node.js 22.20+
+openspec init --scope project --tools antigravity
+git add .; git commit -m "chore: skills do OpenSpec para Antigravity"
+```
+
+O `openspec init` cria `openspec/config.yaml` e as skills
+`openspec-propose`, `openspec-apply-change` e `openspec-archive-change` em
+`.agents/skills/`. Versione essas pastas: `.template.config/` (só na fonte do
+template), `docs/`, `openspec/`, `.agents/skills/`, `AGENTS.md` e
+`.env.example` fazem parte do produto — o `.gitignore` já está ajustado para
+isso (fora ficam `bin/`, `obj/`, `.vs/`, `.env` e segredos).
+
+### 3. Abra a solution e confira se o agente leu as regras
+
+Abra `MeuSistema.slnx` (a raiz aberta precisa ser a do projeto, onde estão
+`AGENTS.md` e `openspec/`) e pergunte no chat da extensão:
+
+```
+Quais são as regras obrigatórias deste projeto segundo o AGENTS.md?
+```
+
+Se ele responder "sem spec, sem código", leitura prévia da spec viva,
+proposal -> spec delta -> design -> tasks e teste citando o `REQ-...`, está
+tudo carregado.
+
+### 4. Proponha a change (sem código ainda)
+
+```
+/openspec-propose adicionar desconto percentual ao pedido, aplicado antes
+do cálculo do total, somente Operator ou Admin podem aplicar, entre 0% e
+30%, pedido cancelado não aceita desconto, evento OrderDiscountApplied
+publicado via Outbox
+```
+
+Se o comando com barra não aparecer no autocomplete da extensão, peça em
+linguagem natural: *"Use a skill openspec-propose para criar uma change com o
+seguinte escopo: ..."*. O efeito é o mesmo.
+
+Ele cria `openspec/changes/<nome>/` com `proposal.md`, `design.md`,
+`tasks.md` e o delta da spec — e nenhum código é tocado.
+
+### 5. Revise a spec antes de autorizar
+
+Esta é a etapa onde o SDD ganha o jogo. No delta da spec, confira:
+
+- Cada regra virou requisito com ID (`REQ-...`) e cenário Given/When/Then,
+  incluindo os casos de erro (ex.: acima de 30% -> `400`, pedido cancelado
+  -> `422`, Viewer -> `403`, sem token -> `401`).
+- Detalhes que o agente não pode escolher por você estão escritos: modo de
+  arredondamento (`MidpointRounding.AwayFromZero`), precisão aceita do
+  percentual (máx. 2 casas decimais), o que acontece ao aplicar `0%`.
+- Evento de domínio, contrato de integração e Outbox na mesma transação;
+  invalidação de cache quando a leitura precisa refletir a mudança.
+- `tasks.md` manda criar arquivos no padrão do template (partial por método,
+  interface separada) e teste citando o REQ.
+
+Achou furo? Peça o ajuste **só na spec** ("antes de aplicar, ajuste apenas a
+spec da change... sem escrever código") e revise o diff. Corrigir spec é
+muito mais barato que corrigir código.
+
+### 6. Aplique, teste e arquive
+
+Numa **conversa nova** com o agente (contexto limpo, ele relê a spec do zero):
+
+```
+/openspec-apply-change add-order-discount
+```
+
+Observe o diff: arquivos novos em partial por método, migração do EF se
+precisar, testes citando os REQs — e nenhuma alteração na spec durante o
+apply (se ele quiser mudar requisito no meio, pare e volte para a spec).
+Depois, no terminal integrado:
+
+```powershell
+dotnet test
+```
+
+Passando tudo, feche a change e commite spec + código + testes juntos:
+
+```
+/openspec-archive-change add-order-discount
+```
+
+```powershell
+git add .
+git commit -m "feat(orders): desconto percentual (REQ-ORD-005..008)"
+```
+
+O archive funde o delta na spec viva em `openspec/specs/` — é ela que o
+próximo agente (ou você daqui a seis meses) vai ler antes de mexer no código.
+
+> Guia completo com Claude Code e Antigravity (app/CLI):
+> `docs/openspec-claude-antigravity.md`.
 
 ## Convenções de código
 

@@ -9,6 +9,7 @@ public static partial class OutboxEventMapper
         new Dictionary<string, Type>
         {
             [typeof(OrderCreatedIntegrationEvent).FullName!] = typeof(OrderCreatedIntegrationEvent),
-            [typeof(OrderCancelledIntegrationEvent).FullName!] = typeof(OrderCancelledIntegrationEvent)
+            [typeof(OrderCancelledIntegrationEvent).FullName!] = typeof(OrderCancelledIntegrationEvent),
+            [typeof(OrderDiscountAppliedIntegrationEvent).FullName!] = typeof(OrderDiscountAppliedIntegrationEvent)
         };
 }

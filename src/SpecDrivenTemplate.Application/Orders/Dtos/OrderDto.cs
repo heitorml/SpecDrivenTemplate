@@ -6,6 +6,7 @@ public sealed record OrderDto(
     Guid Id,
     Guid CustomerId,
     string Status,
+    decimal DiscountPercentage,
     decimal Total,
     DateTimeOffset CreatedAt,
     IReadOnlyList<OrderItemDto> Items)
@@ -14,6 +15,7 @@ public sealed record OrderDto(
         order.Id,
         order.CustomerId,
         order.Status.ToString(),
+        order.DiscountPercentage,
         order.Total,
         order.CreatedAt,
         order.Items.Select(i => new OrderItemDto(i.Sku, i.Quantity, i.UnitPrice)).ToList());

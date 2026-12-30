@@ -13,6 +13,9 @@ public static partial class OutboxEventMapper
             { EventId = e.EventId, OccurredAt = e.OccurredAt },
         OrderCancelledDomainEvent e => new OrderCancelledIntegrationEvent(e.OrderId)
             { EventId = e.EventId, OccurredAt = e.OccurredAt },
+        OrderDiscountAppliedDomainEvent e => new OrderDiscountAppliedIntegrationEvent(
+                e.OrderId, e.DiscountPercentage, e.Total)
+            { EventId = e.EventId, OccurredAt = e.OccurredAt },
         _ => null
     };
 }

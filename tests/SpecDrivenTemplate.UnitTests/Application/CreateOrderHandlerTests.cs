@@ -8,10 +8,15 @@ namespace SpecDrivenTemplate.UnitTests.Application;
 
 public sealed class CreateOrderHandlerTests
 {
-    [Fact] // REQ-ORD-001: handler persiste e confirma via UnitOfWork (Outbox na mesma transação)
+    [Fact] // REQ-ORD-001, REQ-ORD-005: handler persiste pedido sem desconto com DiscountPercentage = 0 e Total = Subtotal via UnitOfWork
     public async Task Handle_ValidCommand_AddsAndSaves()
     {
         var repository = new Mock<IOrderRepository>();
+        Order? persistedOrder = null;
+        repository
+            .Setup(r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()))
+            .Callback<Order, CancellationToken>((order, _) => persistedOrder = order)
+            .Returns(Task.CompletedTask);
         var unitOfWork = new Mock<IUnitOfWork>();
         var handler = new CreateOrderHandler(repository.Object, unitOfWork.Object);
 
@@ -19,7 +24,11 @@ public sealed class CreateOrderHandlerTests
             new CreateOrderCommand(Guid.NewGuid(), [new OrderItemDto("SKU-1", 2, 10m)]),
             CancellationToken.None);
 
+        result.DiscountPercentage.Should().Be(0m);
         result.Total.Should().Be(20m);
+        persistedOrder.Should().NotBeNull();
+        persistedOrder!.DiscountPercentage.Should().Be(0m);
+        persistedOrder.Total.Should().Be(persistedOrder.Subtotal);
         repository.Verify(r => r.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()), Times.Once);
         unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }

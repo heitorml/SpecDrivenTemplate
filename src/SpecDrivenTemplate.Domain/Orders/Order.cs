@@ -10,6 +10,9 @@ namespace SpecDrivenTemplate.Domain.Orders;
 /// </summary>
 public sealed partial class Order : AggregateRoot
 {
+    public const decimal MinDiscountPercentage = 0m;
+    public const decimal MaxDiscountPercentage = 30m;
+
     // Construtor para o EF Core.
     private Order()
     {
@@ -26,6 +29,11 @@ public sealed partial class Order : AggregateRoot
     public Guid CustomerId { get; private set; }
     public OrderStatus Status { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+    public decimal DiscountPercentage { get; private set; }
     public List<OrderItem> Items { get; private set; } = [];
-    public decimal Total => Items.Sum(i => i.Quantity * i.UnitPrice);
+    public decimal Subtotal => Items.Sum(i => i.Quantity * i.UnitPrice);
+    public decimal Total => Math.Round(
+        Subtotal * (1m - DiscountPercentage / 100m),
+        2,
+        MidpointRounding.AwayFromZero);
 }

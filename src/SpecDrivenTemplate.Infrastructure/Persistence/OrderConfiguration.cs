@@ -14,6 +14,12 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.CustomerId).IsRequired();
         builder.Property(o => o.Status).HasConversion<string>().HasMaxLength(32);
         builder.Property(o => o.CreatedAt).IsRequired();
+        builder.Property(o => o.DiscountPercentage)
+            .HasColumnType("numeric(5,2)")
+            .HasDefaultValue(0m)
+            .ValueGeneratedNever()
+            .IsRequired();
+        builder.Ignore(o => o.Subtotal);
         builder.Ignore(o => o.Total);
         builder.Ignore(o => o.DomainEvents);
         builder.HasIndex(o => o.CustomerId);

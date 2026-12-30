@@ -11,6 +11,7 @@ public static partial class OrderEndpoints
         orders.MapGetOrderById();
         orders.MapListOrders();
         orders.MapCancelOrder();
+        orders.MapApplyOrderDiscount();
 
         return app;
     }
