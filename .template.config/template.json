@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Heitor",
+  "classifications": ["Web", "API", "Clean Architecture", "Spec-Driven Development"],
+  "identity": "Heitor.SpecDrivenTemplate.CleanArchitecture",
+  "name": "API Clean Architecture + Spec-Driven Development",
+  "shortName": "sdd-clean",
+  "sourceName": "SpecDrivenTemplate",
+  "tags": { "language": "C#", "type": "project" }
+}

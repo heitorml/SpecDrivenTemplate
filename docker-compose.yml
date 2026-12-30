@@ -1,0 +1,74 @@
+# Stack local do template.
+#   docker compose up --build                 -> api + postgres + redis + rabbitmq
+#   MESSAGING_PROVIDER=RabbitMq docker compose up --build
+#   docker compose --profile sqs up           -> + LocalStack (SQS) em :4566
+services:
+  api:
+    build: .
+    ports:
+      - "5080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=specdriven;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}"
+      ConnectionStrings__Redis: "redis:6379"
+      Messaging__Provider: "${MESSAGING_PROVIDER:-InMemory}"
+      Messaging__RabbitMqHost: rabbitmq
+      Messaging__SqsServiceUrl: "${SQS_SERVICE_URL:-}"
+      Auth__DevTokensEnabled: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: specdriven
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-postgres}"
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d specdriven"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+
+  localstack:
+    image: localstack/localstack:latest
+    profiles: ["sqs"]
+    environment:
+      SERVICES: sqs,sns
+    ports:
+      - "127.0.0.1:4566:4566"
+    volumes:
+      - localstack-data:/var/lib/localstack
+
+volumes:
+  postgres-data:
+  redis-data:
+  rabbitmq-data:
+  localstack-data:

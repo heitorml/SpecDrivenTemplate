@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SpecDrivenTemplate.Domain/SpecDrivenTemplate.Domain.csproj" />
+    <Project Path="src/SpecDrivenTemplate.Application/SpecDrivenTemplate.Application.csproj" />
+    <Project Path="src/SpecDrivenTemplate.Infrastructure/SpecDrivenTemplate.Infrastructure.csproj" />
+    <Project Path="src/SpecDrivenTemplate.Api/SpecDrivenTemplate.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SpecDrivenTemplate.UnitTests/SpecDrivenTemplate.UnitTests.csproj" />
+  </Folder>
+</Solution>

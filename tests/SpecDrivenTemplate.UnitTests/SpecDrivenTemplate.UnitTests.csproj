@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SpecDrivenTemplate.UnitTests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Moq" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="coverlet.collector" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SpecDrivenTemplate.Domain\SpecDrivenTemplate.Domain.csproj" />
+    <ProjectReference Include="..\..\src\SpecDrivenTemplate.Application\SpecDrivenTemplate.Application.csproj" />
+    <ProjectReference Include="..\..\src\SpecDrivenTemplate.Infrastructure\SpecDrivenTemplate.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\SpecDrivenTemplate.Api\SpecDrivenTemplate.Api.csproj" />
+  </ItemGroup>
+</Project>
